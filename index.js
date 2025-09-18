@@ -1,10 +1,14 @@
 const express = require('express');
+const fs = require('fs');
 const app = express();
 module.exports = app;
 
-const port = 4000;
-let keyDict = {};
+const PORT = 4000;
+const DB_FILE = "./db.json"
 
+/**
+ * basic hello world, can also probe to confirm server is online
+ */
 app.get('/', (req, res) => {
     res.send('Hello World!');
 });
@@ -14,6 +18,10 @@ app.get('/', (req, res) => {
  * it should store the passed key and value in memory. 
  */
 app.get('/set', (req, res) => {
+    // retrieve our "database" from file storage
+    // needed to overwrite a 'hit'
+    let keyDict = JSON.parse(fs.readFileSync(DB_FILE));
+
     if (Object.entries(req.query).length > 0) {
         for (let [k, v] of Object.entries(req.query)) {
             keyDict[k] = v;
@@ -24,6 +32,9 @@ app.get('/set', (req, res) => {
 
         console.log("Current saved Keys:")
         console.log(keyDict);
+
+        // persist the key dictionary back to our "database"
+        fs.writeFileSync(DB_FILE, JSON.stringify(keyDict));
         
         res.setHeader("Content-Type", "application/json");
         res.send(req.query);
@@ -32,7 +43,6 @@ app.get('/set', (req, res) => {
         res.setHeader("Content-Type", "text/plain");
         res.status(400).send("no query params sent");
     }
-
 });
 
 /**
@@ -42,8 +52,11 @@ app.get('/set', (req, res) => {
 app.get('/get', (req, res) => {
     res.setHeader("Content-Type", "text/plain");
 
+    // retrieve our "database" from file storage
+    const keyDict = JSON.parse(fs.readFileSync(DB_FILE));
     console.log("Current saved Keys:");
     console.log(keyDict);
+
     if (req.query && req.query.key && keyDict[req.query.key]) {
         res.send(keyDict[req.query.key]);
     }
@@ -52,6 +65,10 @@ app.get('/get', (req, res) => {
     }
 });
 
-app.listen(port, () => {
-    console.log(`Example app listening on port ${port}`)
-});
+try {
+    app.listen(PORT, () => {
+        console.log(`Example app listening on port ${PORT}`)
+    });
+} catch (err) {
+    console.log(err);
+}
